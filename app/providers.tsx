@@ -1,36 +1,28 @@
 "use client";
-
 import React, { useEffect, useState } from "react";
-import { AuthContext } from "@/lib/auth";
-import { supabase } from "@/lib/supabase";
+import { AuthContext, User } from "@/lib/auth";
 
 export default function Providers({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<any>(null);
-  const [profile, setProfile] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_, session) => {
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        const { data } = await supabase.from("profiles").select("*").eq("id", session.user.id).single();
-        setProfile(data);
-      } else {
-        setProfile(null);
-      }
-      setLoading(false);
-    });
-    return () => subscription.unsubscribe();
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        setUser(data?.user ?? null);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
   }, []);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
-    setProfile(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, signOut }}>
+    <AuthContext.Provider value={{ user, profile: user, loading, signOut }}>
       {children}
     </AuthContext.Provider>
   );

@@ -1,10 +1,16 @@
 "use client";
-
 import { createContext, useContext } from "react";
 
+export interface User {
+  id: number;
+  name: string;
+  email: string;
+  user_type: "candidat" | "entreprise";
+}
+
 interface AuthCtx {
-  user: any | null;
-  profile: any | null;
+  user: User | null;
+  profile: User | null;
   loading: boolean;
   signOut: () => Promise<void>;
 }

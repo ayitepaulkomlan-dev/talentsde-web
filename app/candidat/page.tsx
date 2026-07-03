@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
-import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -33,20 +32,21 @@ export default function CandidatDashboard() {
   }, [user, loading]);
 
   const loadData = async () => {
-    const { data: c } = await supabase.from("candidats").select("*").eq("user_id", user.id).single();
-    setCandidat(c);
-    const { data: o } = await supabase.from("offres").select("*, entreprise:entreprises(nom_entreprise, localisation)").eq("active", true).order("created_at", { ascending: false }).limit(20);
-    setOffres(o || []);
-    if (c) {
-      const { data: ca } = await supabase.from("candidatures").select("*, offre:offres(titre, localisation, entreprise:entreprises(nom_entreprise))").eq("candidat_id", c.id).order("created_at", { ascending: false });
-      setCandidatures(ca || []);
-    }
+    const res = await fetch("/api/candidat/data");
+    if (!res.ok) return;
+    const data = await res.json();
+    setCandidat(data.candidat);
+    setOffres(data.offres || []);
+    setCandidatures(data.candidatures || []);
   };
 
-  const postuler = async (offreId: string) => {
-    if (!candidat) return;
-    const { error } = await supabase.from("candidatures").insert({ candidat_id: candidat.id, offre_id: offreId, statut: "soumise" });
-    if (error) { alert(error.message); return; }
+  const postuler = async (offreId: number) => {
+    const res = await fetch("/api/candidat/postuler", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ offre_id: offreId }),
+    });
+    if (!res.ok) { const d = await res.json(); alert(d.error || "Erreur"); return; }
     alert("Candidature envoyée !");
     loadData(); setTab("candidatures");
   };

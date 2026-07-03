@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
@@ -41,32 +40,19 @@ function SignupForm() {
     setError("");
     setLoading(true);
     try {
-      const { data: authData, error: authErr } = await supabase.auth.signUp({
-        email, password,
-        options: { data: { name, user_type: userType } },
-      });
-      if (authErr) throw authErr;
-      if (!authData.user) throw new Error("Erreur création compte");
-      const userId = authData.user.id;
-      await new Promise(r => setTimeout(r, 1500));
-
-      if (userType === "candidat") {
-        const { error } = await supabase.from("candidats").insert({
-          user_id: userId, pays, metier, domaine,
-          niveau_allemand: niveauAllemand,
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name, email, password, user_type: userType,
+          pays, metier, domaine, niveau_allemand: niveauAllemand,
           experience: parseInt(experience) || 0,
-          statut_visa: "non_commence",
-        });
-        if (error) throw error;
-        router.push("/candidat");
-      } else {
-        const { error } = await supabase.from("entreprises").insert({
-          user_id: userId, nom_entreprise: nomEntreprise,
-          secteur, localisation, description,
-        });
-        if (error) throw error;
-        router.push("/entreprise");
-      }
+          nom_entreprise: nomEntreprise, secteur, localisation, description,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Erreur création compte");
+      router.push(userType === "entreprise" ? "/entreprise" : "/candidat");
     } catch (err: any) {
       setError(err.message);
       setLoading(false);

@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
-import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -46,37 +45,40 @@ export default function EntrepriseDashboard() {
   }, [user, loading]);
 
   const loadData = async () => {
-    const { data: e } = await supabase.from("entreprises").select("*").eq("user_id", user.id).single();
-    setEntreprise(e);
-    if (!e) return;
-    setLoc(e.localisation || "");
-
-    const { data: o } = await supabase.from("offres").select("*").eq("entreprise_id", e.id).order("created_at", { ascending: false });
-    setOffres(o || []);
-
-    const offreIds = (o || []).map((x: any) => x.id);
-    if (offreIds.length) {
-      const { data: c } = await supabase.from("candidatures").select("*, candidat:candidats(*, profile:profiles(name, email)), offre:offres(titre)").in("offre_id", offreIds).order("created_at", { ascending: false });
-      setCandidatures(c || []);
-    }
+    const res = await fetch("/api/entreprise/data");
+    if (!res.ok) return;
+    const data = await res.json();
+    setEntreprise(data.entreprise);
+    if (data.entreprise) setLoc(data.entreprise.localisation || "");
+    setOffres(data.offres || []);
+    setCandidatures(data.candidatures || []);
   };
 
   const publierOffre = async () => {
     if (!titre || !desc || !loc || !entreprise) { alert("Remplissez tous les champs obligatoires."); return; }
-    const { error } = await supabase.from("offres").insert({
-      entreprise_id: entreprise.id, titre, description: desc, domaine, localisation: loc,
-      type_contrat: contrat, niveau_allemand_requis: niveau,
-      experience_requise: parseInt(expReq) || 0,
-      salaire_min: salMin ? parseInt(salMin) : null, salaire_max: salMax ? parseInt(salMax) : null, active: true,
+    const res = await fetch("/api/entreprise/offres", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        titre, description: desc, domaine, localisation: loc,
+        type_contrat: contrat, niveau_allemand_requis: niveau,
+        experience_requise: parseInt(expReq) || 0,
+        salaire_min: salMin ? parseInt(salMin) : null,
+        salaire_max: salMax ? parseInt(salMax) : null,
+      }),
     });
-    if (error) { alert(error.message); return; }
+    if (!res.ok) { const d = await res.json(); alert(d.error || "Erreur"); return; }
     alert("Offre publiée !");
     setTitre(""); setDesc(""); setSalMin(""); setSalMax(""); setExpReq("0");
     setTab("offres"); loadData();
   };
 
-  const updateCandidature = async (id: string, statut: string) => {
-    await supabase.from("candidatures").update({ statut }).eq("id", id);
+  const updateCandidature = async (id: number, statut: string) => {
+    await fetch(`/api/entreprise/candidatures/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ statut }),
+    });
     setCandidatures(prev => prev.map(c => c.id === id ? { ...c, statut } : c));
   };
 

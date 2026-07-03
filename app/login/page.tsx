@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -15,12 +14,14 @@ export default function Login() {
     e.preventDefault();
     setError("");
     setLoading(true);
-    const { data, error: err } = await supabase.auth.signInWithPassword({ email, password });
-    if (err) { setError(err.message); setLoading(false); return; }
-    if (data.user) {
-      const { data: profile } = await supabase.from("profiles").select("user_type").eq("id", data.user.id).single();
-      router.push(profile?.user_type === "entreprise" ? "/entreprise" : "/candidat");
-    }
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) { setError(data.error || "Erreur de connexion"); setLoading(false); return; }
+    router.push(data.user.user_type === "entreprise" ? "/entreprise" : "/candidat");
   };
 
   return (
