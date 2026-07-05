@@ -52,7 +52,7 @@ function SignupForm() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erreur création compte");
-      router.push(userType === "entreprise" ? "/entreprise" : "/candidat");
+      window.location.href = userType === "entreprise" ? "/entreprise" : "/candidat";
     } catch (err: any) {
       setError(err.message);
       setLoading(false);

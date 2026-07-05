@@ -21,7 +21,7 @@ export default function Login() {
     });
     const data = await res.json();
     if (!res.ok) { setError(data.error || "Erreur de connexion"); setLoading(false); return; }
-    router.push(data.user.user_type === "entreprise" ? "/entreprise" : "/candidat");
+    window.location.href = data.user.user_type === "entreprise" ? "/entreprise" : "/candidat";
   };
 
   return (
